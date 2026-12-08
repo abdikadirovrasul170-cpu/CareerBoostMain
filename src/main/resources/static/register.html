@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Тіркелу — CareerBoost</title>
+<link rel="icon" href="favicon.svg"><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="auth">
+  <aside class="side">
+    <a class="logo" href="index.html"><i>↗</i><span>Career<b>Boost</b></span></a>
+    <div>
+      <h2>Мансабыңды бүгін баста</h2>
+      <p>Тіркел де, бірінші резюмеңді бір минутта жаса. Жұмыс берушілер сені дағдыларың бойынша табады.</p>
+    </div>
+    <p>© CareerBoost</p>
+  </aside>
+  <main class="main">
+    <div class="box">
+      <h1>Тіркелу</h1>
+      <p class="sub">Аккаунт жасау тегін</p>
+      <form id="registerForm" class="form" novalidate>
+        <div class="roles">
+          <input type="radio" name="role" id="rCand" value="CANDIDATE" checked>
+          <label for="rCand"><span>👩‍💻</span><b>Кандидат</b><small>Резюме жасаймын</small></label>
+          <input type="radio" name="role" id="rEmp" value="EMPLOYER">
+          <label for="rEmp"><span>🏢</span><b>Жұмыс беруші</b><small>Кандидат іздеймін</small></label>
+        </div>
+        <label class="field">Email<input id="email" name="email" type="email" required autocomplete="email" placeholder="you@example.com"></label>
+        <label class="field">Құпиясөз <span class="hint">кемінде 8 таңба</span>
+          <input id="password" name="password" type="password" minlength="8" required autocomplete="new-password" placeholder="••••••••"></label>
+        <p class="msg" id="msg" hidden></p>
+        <button class="btn grad big" type="submit">Аккаунт жасау</button>
+      </form>
+      <p class="foot">Аккаунтыңыз бар ма? <a href="login.html">Кіру</a></p>
+    </div>
+  </main>
+</div>
+<script src="app.js"></script>
+<script>
+  if (session.token) location.href = 'dashboard.html';
+  const form = document.getElementById('registerForm');
+  const msg = document.getElementById('msg');
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const data = formData(form);
+    if (!data.email) { showMessage(msg, 'Email енгізіңіз'); return; }
+    if (!data.password || data.password.length < 8) { showMessage(msg, 'Құпиясөз кемінде 8 таңба болуы керек'); return; }
+    const btn = form.querySelector('button');
+    btn.disabled = true;
+    try {
+      session.save(await api('/api/auth/register', { method: 'POST', body: data }));
+      location.href = 'dashboard.html';
+    } catch (err) {
+      showMessage(msg, err.message);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>

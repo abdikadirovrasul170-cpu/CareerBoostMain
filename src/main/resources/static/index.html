@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CareerBoost — резюме құрастырушы</title>
+<link rel="icon" href="favicon.svg"><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="logo" href="index.html"><i>↗</i><span>Career<b>Boost</b></span></a>
+  <nav class="topnav" id="guestNav">
+    <a class="btn ghost" href="login.html">Кіру</a>
+    <a class="btn" href="register.html">Тіркелу</a>
+  </nav>
+  <nav class="topnav" id="userNav" hidden>
+    <a class="btn" href="dashboard.html">Кабинет</a>
+  </nav>
+</header>
+
+<main class="landing">
+  <section class="hero">
+    <div>
+      <span class="eyebrow">CAREER STARTS HERE</span>
+      <h1>Өз мансабыңды<br><em>бүгін баста.</em></h1>
+      <p class="lead">Кәсіби резюме бірнеше минутта жаса, оны әдемі шаблонмен көрсет — ал жұмыс берушілер сені дағдыларың бойынша табады.</p>
+      <div class="actions" id="heroGuest">
+        <a class="btn grad big" href="register.html">Тегін бастау →</a>
+        <a class="btn soft big" href="login.html">Менде аккаунт бар</a>
+      </div>
+      <div class="actions" id="heroUser" hidden>
+        <a class="btn grad big" href="dashboard.html">Кабинетке өту →</a>
+      </div>
+      <div class="trust">
+        <div><b>2</b>резюме шаблоны</div>
+        <div><b>JWT</b>қауіпсіз кіру</div>
+        <div><b>1 мин</b>резюме жасау</div>
+      </div>
+    </div>
+    <div class="mock" aria-hidden="true">
+      <div class="sheet">
+        <div class="head"><div class="ava">ДС</div><div><h3>Дана Серікова</h3><p>Backend Java Developer</p></div></div>
+        <div class="lbl">ӨЗІ ТУРАЛЫ</div>
+        <div class="bar"></div><div class="bar s"></div><div class="bar xs"></div>
+        <div class="lbl">ДАҒДЫЛАР</div>
+        <div class="chips"><span class="chip">Java</span><span class="chip">Spring Boot</span><span class="chip">PostgreSQL</span><span class="chip">Docker</span></div>
+        <div class="lbl">ТӘЖІРИБЕ</div>
+        <div class="bar"></div><div class="bar s"></div>
+      </div>
+      <div class="float-card a"><span class="ic">✓</span><div>Резюме сақталды<small>MODERN шаблоны</small></div></div>
+      <div class="float-card b"><span class="ic">🔍</span><div>«Java» бойынша іздеу<small>3 кандидат табылды</small></div></div>
+    </div>
+  </section>
+
+  <div class="section-title"><span class="eyebrow">МҮМКІНДІКТЕР</span><h2>Кандидатқа да, жұмыс берушіге де</h2></div>
+  <section class="features">
+    <article class="feature"><div class="ic">📝</div><h3>Резюме құрастырушы</h3><p>Лауазым, өзің туралы, дағдылар — бір формада. Кез келген уақытта өңдеуге не жоюға болады.</p></article>
+    <article class="feature"><div class="ic">🎨</div><h3>Classic және Modern</h3><p>Бір резюме — екі түрлі дизайн. Бір басумен ауыстыр, PDF етіп сақта.</p></article>
+    <article class="feature"><div class="ic">🔍</div><h3>Дағды бойынша іздеу</h3><p>Жұмыс беруші барлық кандидаттарды көріп, керек дағды бойынша сүзеді.</p></article>
+  </section>
+  <section class="steps">
+    <div class="step"><b>01</b><div><h4>Тіркел</h4><p>Email, құпиясөз және рөл — кандидат не жұмыс беруші.</p></div></div>
+    <div class="step"><b>02</b><div><h4>Резюме жаса</h4><p>Форманы толтыр — резюме бірден кабинетте пайда болады.</p></div></div>
+    <div class="step"><b>03</b><div><h4>Көрсет</h4><p>Шаблонды таңда, жұмыс берушілер сені іздеу арқылы табады.</p></div></div>
+  </section>
+</main>
+<footer>CareerBoost · Java 21 · Spring Boot · PostgreSQL · JWT</footer>
+
+<script src="app.js"></script>
+<script>
+  if (session.token) {
+    ['guestNav', 'heroGuest'].forEach(id => document.getElementById(id).hidden = true);
+    ['userNav', 'heroUser'].forEach(id => document.getElementById(id).hidden = false);
+  }
+</script>
+</body>
+</html>

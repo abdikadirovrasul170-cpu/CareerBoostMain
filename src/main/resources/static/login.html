@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Кіру — CareerBoost</title>
+<link rel="icon" href="favicon.svg"><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="auth">
+  <aside class="side">
+    <a class="logo" href="index.html"><i>↗</i><span>Career<b>Boost</b></span></a>
+    <div>
+      <h2>Қайта қош келдің!</h2>
+      <p>Резюмелеріңді жалғастыр немесе жаңа кандидаттарды ізде.</p>
+    </div>
+    <p>© CareerBoost</p>
+  </aside>
+  <main class="main">
+    <div class="box">
+      <h1>Жүйеге кіру</h1>
+      <p class="sub">Email мен құпиясөзді енгізіңіз</p>
+      <form id="loginForm" class="form" novalidate>
+        <label class="field">Email<input id="email" name="email" type="email" required autocomplete="email" placeholder="you@example.com"></label>
+        <label class="field">Құпиясөз<input id="password" name="password" type="password" required autocomplete="current-password" placeholder="••••••••"></label>
+        <p class="msg" id="msg" hidden></p>
+        <button class="btn grad big" type="submit">Кіру</button>
+      </form>
+      <p class="foot">Аккаунт жоқ па? <a href="register.html">Тіркелу</a></p>
+    </div>
+  </main>
+</div>
+<script src="app.js"></script>
+<script>
+  if (session.token) location.href = 'dashboard.html';
+  const form = document.getElementById('loginForm');
+  const msg = document.getElementById('msg');
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const data = formData(form);
+    if (!data.email || !data.password) { showMessage(msg, 'Email мен құпиясөзді толтырыңыз'); return; }
+    const btn = form.querySelector('button');
+    btn.disabled = true;
+    try {
+      session.save(await api('/api/auth/login', { method: 'POST', body: data }));
+      location.href = 'dashboard.html';
+    } catch (err) {
+      showMessage(msg, err.message);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>

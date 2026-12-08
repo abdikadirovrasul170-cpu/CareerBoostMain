@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Кабинет — CareerBoost</title>
+<link rel="icon" href="favicon.svg"><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="logo" href="index.html"><i>↗</i><span>Career<b>Boost</b></span></a>
+  <nav class="topnav">
+    <span class="user-pill"><span class="av" id="userAv"></span><span><b id="userEmail"></b><small id="userRole"></small></span></span>
+    <button class="btn ghost" id="logout" type="button">Шығу</button>
+  </nav>
+</header>
+
+<main class="dash">
+  <div class="welcome">
+    <div>
+      <h1 id="hello">Сәлем!</h1>
+      <p id="helloSub"></p>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="statCount">0</b><span id="statLabel">резюме</span></div>
+      <div class="stat"><b id="statSkills">0</b><span>түрлі дағды</span></div>
+    </div>
+  </div>
+
+  <div class="layout" id="layout">
+    <!-- Candidate: create / edit -->
+    <section class="panel sticky" id="editor" hidden>
+      <h2 id="formTitle">✨ Жаңа резюме</h2>
+      <form id="resumeForm" class="form" novalidate>
+        <input type="hidden" name="id">
+        <label class="field">Лауазым *<input name="title" maxlength="150" placeholder="Java Developer"></label>
+        <label class="field">Аты-жөні *<input name="fullName" maxlength="150" placeholder="Аружан Мысалова"></label>
+        <label class="field">Байланыс email<input name="email" type="email" maxlength="255" placeholder="you@example.com"></label>
+        <label class="field">Дағдылар <span class="hint">үтір арқылы</span><input name="skills" maxlength="3000" placeholder="Java, Spring Boot, PostgreSQL"></label>
+        <label class="field">Өзің туралы<textarea name="summary" maxlength="3000" placeholder="Тәжірибең, жобаларың, мақсатың…"></textarea></label>
+        <p class="msg" id="formMsg" hidden></p>
+        <div class="chips" style="gap:10px">
+          <button class="btn grad" type="submit" id="saveBtn">Сақтау</button>
+          <button class="btn soft" type="button" id="cancelEdit" hidden>Болдырмау</button>
+        </div>
+      </form>
+    </section>
+
+    <section>
+      <!-- Employer: search -->
+      <div class="panel" id="search" hidden style="margin-bottom:22px">
+        <h2>🔍 Кандидаттарды іздеу</h2>
+        <form id="searchForm" class="search">
+          <input name="skill" id="skillInput" placeholder="Дағды енгізіңіз, мысалы: Java">
+          <button class="btn grad" type="submit">Іздеу</button>
+        </form>
+        <div class="quick" id="quick"><span>Жиі:</span></div>
+      </div>
+
+      <div class="panel">
+        <h2><span id="listTitle">Менің резюмелерім</span> <span class="badge" id="listBadge" hidden></span></h2>
+        <p class="msg" id="listMsg" hidden></p>
+        <div id="list" class="cards"></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<dialog id="previewDialog">
+  <div class="dlg-head">
+    <h3>Алдын ала қарау</h3>
+    <div class="seg" id="tplSeg"></div>
+    <div class="chips" style="gap:8px">
+      <button class="btn soft sm" type="button" id="printBtn">⬇ PDF / Басып шығару</button>
+      <button class="btn ghost sm" type="button" id="closeDlg">✕</button>
+    </div>
+  </div>
+  <div class="dlg-body"><div class="paper" id="paper"></div></div>
+</dialog>
+
+<script src="app.js"></script>
+<script>
+  if (!session.token) location.replace('login.html');
+  const isEmployer = session.role === 'EMPLOYER';
+  const $ = (id) => document.getElementById(id);
+  let resumes = [];
+  let templates = ['CLASSIC', 'MODERN'];
+  let preview = { id: null, template: 'CLASSIC' };
+  let currentSkill = '';
+
+  // ---------- header ----------
+  $('userAv').textContent = initials(session.email);
+  $('userEmail').textContent = session.email || '';
+  $('userRole').textContent = isEmployer ? 'Жұмыс беруші' : 'Кандидат';
+  $('logout').onclick = () => { session.clear(); location.href = 'index.html'; };
+  $('hello').textContent = isEmployer ? 'Кандидаттар базасы' : 'Сәлем! 👋';
+  $('helloSub').textContent = isEmployer
+    ? 'Барлық резюмелер осында. Керек дағды бойынша сүзіңіз.'
+    : 'Резюме жасаңыз, өңдеңіз және шаблонмен көріңіз.';
+  $('editor').hidden = isEmployer;
+  $('search').hidden = !isEmployer;
+  $('layout').classList.toggle('full', isEmployer);
+  $('listTitle').textContent = isEmployer ? 'Барлық резюмелер' : 'Менің резюмелерім';
+  
+  // ---------- list ----------
+  async function load(skill = currentSkill, flashId = null) {
+    currentSkill = skill;
+    try {
+      resumes = await api('/api/resumes' + (skill ? '?skill=' + encodeURIComponent(skill) : ''));
+      showMessage($('listMsg'), '');
+      render(flashId);
+    } catch (err) {
+      showMessage($('listMsg'), err.message);
+    }
+  }
+
+  function skillsOf(r) { return (r.skills || '').split(',').map(s => s.trim()).filter(Boolean); }
+
+  function render(flashId) {
+    const list = $('list');
+    list.replaceChildren();
+    $('statCount').textContent = resumes.length;
+    $('statSkills').textContent = new Set(resumes.flatMap(skillsOf).map(s => s.toLowerCase())).size;
+    $('listBadge').hidden = !currentSkill;
+    $('listBadge').textContent = currentSkill ? '«' + currentSkill + '» · ' + resumes.length : '';
+    document.querySelectorAll('#quick .chip').forEach(c => c.classList.toggle('on', c.textContent.toLowerCase() === currentSkill.toLowerCase()));
+
+    if (!resumes.length) {
+      const e = document.createElement('div'); e.className = 'empty';
+      e.innerHTML = '<span>' + (isEmployer ? '🔎' : '📄') + '</span>';
+      e.append(isEmployer ? 'Бұл дағды бойынша резюме табылмады.' : 'Әзірге резюме жоқ. Сол жақтағы форманы толтырыңыз.');
+      list.append(e);
+      return;
+    }
+    resumes.forEach((r, i) => {
+      const card = document.createElement('article');
+      card.className = 'rcard' + (r.id === flashId ? ' flash' : '');
+      card.style.animationDelay = (i * 40) + 'ms';
+      card.dataset.id = r.id;
+
+      const top = document.createElement('div'); top.className = 'top';
+      const av = document.createElement('div'); av.className = 'av'; av.textContent = initials(r.fullName);
+      const info = document.createElement('div');
+      const h = document.createElement('h3'); h.textContent = r.title;
+      const who = document.createElement('div'); who.className = 'who';
+      who.textContent = (r.fullName || '') + (isEmployer && (r.email || r.ownerEmail) ? ' · ' + (r.email || r.ownerEmail) : '');
+      info.append(h, who); top.append(av, info);
+
+      const sum = document.createElement('p'); sum.className = 'sum'; sum.textContent = r.summary || '';
+      const chips = document.createElement('div'); chips.className = 'chips';
+      skillsOf(r).slice(0, 6).forEach(s => { const c = document.createElement('span'); c.className = 'chip'; c.textContent = s; chips.append(c); });
+
+      const acts = document.createElement('div'); acts.className = 'acts';
+      acts.append(btn('👁 Қарау', 'soft', () => openPreview(r.id)));
+      if (!isEmployer) {
+        acts.append(btn('✏️ Өңдеу', 'soft', () => edit(r)));
+        acts.append(btn('🗑', 'danger', () => remove(r), 'Жою'));
+      }
+      card.append(top);
+      if (r.summary) card.append(sum);
+      card.append(chips, acts);
+      list.append(card);
+    });
+  }
+
+  function btn(text, cls, onClick, title) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn sm ' + cls; b.textContent = text; b.onclick = onClick;
+    if (title) b.title = title;
+    return b;
+  }
+
+  // ---------- candidate form ----------
+  function edit(r) {
+    const f = $('resumeForm');
+    for (const k of ['id', 'title', 'fullName', 'email', 'skills', 'summary']) f.elements[k].value = r[k] ?? '';
+    $('formTitle').textContent = '✏️ Резюмені өңдеу';
+    $('saveBtn').textContent = 'Өзгерісті сақтау';
+    $('cancelEdit').hidden = false;
+    showMessage($('formMsg'), '');
+    f.elements.title.focus();
+  }
+
+  function resetForm() {
+    $('resumeForm').reset();
+    $('resumeForm').elements.id.value = '';
+    $('formTitle').textContent = '✨ Жаңа резюме';
+    $('saveBtn').textContent = 'Сақтау';
+    $('cancelEdit').hidden = true;
+  }
+  $('cancelEdit').onclick = () => { resetForm(); showMessage($('formMsg'), ''); };
+
+  async function remove(r) {
+    if (!confirm('«' + r.title + '» резюмесін жою керек пе?')) return;
+    try {
+      await api('/api/resumes/' + r.id, { method: 'DELETE' });
+      toast('Резюме жойылды');
+      if ($('resumeForm').elements.id.value == r.id) resetForm();
+      load();
+    } catch (err) { toast(err.message, 'err'); }
+  }
+
+  $('resumeForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const { id, ...body } = formData(e.target);
+    if (!body.title.trim() || !body.fullName.trim()) {
+      showMessage($('formMsg'), 'Лауазым мен аты-жөні міндетті');
+      return;
+    }
+    if (!body.email) delete body.email;
+    $('saveBtn').disabled = true;
+    try {
+      const saved = await api('/api/resumes' + (id ? '/' + id : ''), { method: id ? 'PUT' : 'POST', body });
+      showMessage($('formMsg'), '');
+      toast(id ? 'Резюме жаңартылды' : 'Резюме сақталды');
+      resetForm();
+      load(currentSkill, saved.id);
+    } catch (err) {
+      showMessage($('formMsg'), err.message);
+    } finally {
+      $('saveBtn').disabled = false;
+    }
+  });
+
+  // ---------- employer search ----------
+  $('searchForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    load($('skillInput').value.trim());
+  });
+  ['Java', 'React', 'SQL', 'Python', 'Docker'].forEach(s => {
+    const c = document.createElement('button'); c.type = 'button'; c.className = 'chip'; c.textContent = s;
+    c.onclick = () => {
+      const same = currentSkill.toLowerCase() === s.toLowerCase();
+      $('skillInput').value = same ? '' : s;
+      load(same ? '' : s);
+    };
+    $('quick').append(c);
+  });
+
+  // ---------- preview (templates rendered by backend Strategy) ----------
+  function renderSeg() {
+    const seg = $('tplSeg'); seg.replaceChildren();
+    templates.forEach(t => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = t;
+      b.className = t === preview.template ? 'on' : '';
+      b.onclick = () => { preview.template = t; renderSeg(); renderPreview(); };
+      seg.append(b);
+    });
+  }
+  async function openPreview(id) {
+    preview.id = id;
+    renderSeg();
+    $('paper').replaceChildren();
+    $('previewDialog').showModal();
+    await renderPreview();
+  }
+  async function renderPreview() {
+    $('paper').classList.add('loading');
+    try {
+      const p = await api('/api/resumes/' + preview.id + '/preview?template=' + preview.template);
+      $('paper').innerHTML = p.content;   // HTML is escaped on the server
+    } catch (err) {
+      $('paper').textContent = err.message;
+    } finally {
+      $('paper').classList.remove('loading');
+    }
+  }
+  $('closeDlg').onclick = () => $('previewDialog').close();
+  $('printBtn').onclick = () => window.print();
+  $('previewDialog').addEventListener('click', (e) => { if (e.target === $('previewDialog')) $('previewDialog').close(); });
+
+  (async () => {
+    try { templates = await api('/api/templates'); } catch { /* keep defaults */ }
+    load();
+  })();
+</script>
+</body>
+</html>
